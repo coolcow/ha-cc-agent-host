@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.1
+
+- Usage API errors name the HTTP status (`HTTPError 401` = sign-in no longer valid, `HTTPError 429` = rate
+  limited) in the `error` field of `/usage` and in the add-on log, once per change instead of on every poll.
+
 ## 0.9.0
 
 - Context `ha_log` reads the core log from the journal, so it covers restarts that clear Home

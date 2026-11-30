@@ -126,6 +126,12 @@ usage API option can tell Max 5x from Max 20x (otherwise the plan is reported as
 add-on asks Anthropic's profile endpoint for the current rate limit tier (so a plan change shows up within
 10 minutes) and falls back to the tier stored with your sign-in.
 
+**When fetching fails.** `/usage` keeps returning the last good values with `stale: true` and an `error`
+(`HTTPError 401`: the sign-in is no longer valid, sign in again with `/login` in the web terminal;
+`HTTPError 429`: rate limited). The add-on logs each new error once. The integration shows the usage sensors
+as unavailable once the values are more than 30 minutes old; **Usage updated** keeps the time of the last
+successful fetch with the attributes `stale` and `error`.
+
 **Why the usage API is off by default.** To query it, add-on code has to read the access token of your
 Claude sign-in. Anthropic's terms say third-party software must not collect, store or intermediate
 Claude.ai credentials, and the endpoint itself is not a documented public API. The add-on keeps the
