@@ -132,6 +132,12 @@ Usage-API-Option lässt sich Max 5x von Max 20x unterscheiden (sonst wird der Pl
 Dann fragt das Add-on die aktuelle Stufe beim Profil-Endpunkt von Anthropic ab (ein Planwechsel zeigt
 sich so binnen 10 Minuten) und nimmt sonst die bei der Anmeldung gespeicherte Stufe.
 
+**Wenn der Abruf scheitert.** `/usage` liefert weiter die letzten guten Werte mit `stale: true` und einem
+`error` (`HTTPError 401`: Die Anmeldung gilt nicht mehr, im Web-Terminal mit `/login` neu anmelden;
+`HTTPError 429`: zu viele Abrufe). Das Add-on schreibt jeden neuen Fehler einmal ins Log. Die Integration zeigt
+die Nutzungssensoren als nicht verfügbar, sobald die Werte älter als 30 Minuten sind; **Nutzung aktualisiert**
+behält den Zeitpunkt des letzten erfolgreichen Abrufs mit den Attributen `stale` und `error`.
+
 **Warum die Usage-API standardmäßig aus ist.** Um sie abzufragen, muss Add-on-Code das Zugangstoken
 deiner Claude-Anmeldung lesen. Anthropics Bedingungen besagen, dass Software von Dritten
 Claude.ai-Zugangsdaten nicht sammeln, speichern oder vermitteln darf, und der Endpunkt selbst ist keine

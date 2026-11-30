@@ -29,6 +29,7 @@ import subprocess
 import tarfile
 import threading
 import time
+import urllib.error
 import urllib.request
 import uuid
 from datetime import datetime, timedelta
@@ -863,7 +864,7 @@ def usage_statusline():
 # token is only sent to api.anthropic.com and never leaves the add-on otherwise; refreshing is left to
 # Claude Code itself (a tiny prompt).
 
-_usage_cache = {"at": 0.0, "data": None, "refresh_at": 0.0}
+_usage_cache = {"at": 0.0, "data": None, "refresh_at": 0.0, "logged_error": None}
 _usage_lock = threading.Lock()
 
 
@@ -899,11 +900,18 @@ def usage_api():
                 raw = json.loads(r.read())
             data = {"source": "api", "available": True, **parse_usage_api(raw)}
         except (OSError, ValueError, KeyError, subprocess.SubprocessError) as e:
-            data = {"source": "api", "available": False, "error": type(e).__name__}
+            # HTTP status in the error (401 = sign-in no longer valid, 429 = rate limited), logged once per change
+            error = f"HTTPError {e.code}" if isinstance(e, urllib.error.HTTPError) else type(e).__name__
+            if error != _usage_cache["logged_error"]:
+                _usage_cache["logged_error"] = error
+                print(f"usage API failed: {error}", flush=True)
+            data = {"source": "api", "available": False, "error": error}
             if _usage_cache["data"]:  # keep the last good values, flagged as stale
-                data = {**_usage_cache["data"], "stale": True, "error": type(e).__name__}
+                data = {**_usage_cache["data"], "stale": True, "error": error}
             return data
-        _usage_cache.update(at=time.time(), data=data)
+        if _usage_cache["logged_error"]:
+            print("usage API works again", flush=True)
+        _usage_cache.update(at=time.time(), data=data, logged_error=None)
         return data
 
 

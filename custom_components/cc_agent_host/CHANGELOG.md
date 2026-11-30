@@ -2,6 +2,12 @@
 
 Integration `cc_agent_host` (the add-on has its own changelog in `cc_agent_host/CHANGELOG.md`).
 
+## 0.4.1
+
+- Usage sensors (windows, resets, credit) become unavailable when the add-on has only been repeating its last
+  good values (`stale`) for more than 30 minutes, instead of showing old values as current. **Usage updated**
+  stays available and has the attributes `stale` and `error`.
+
 ## 0.4.0
 
 - Update entity **CLI** (Claude Code): shows when a newer Claude Code version is available and installs it in

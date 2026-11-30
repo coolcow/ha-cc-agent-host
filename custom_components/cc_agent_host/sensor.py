@@ -4,6 +4,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, UTC
+import time
 from typing import Any
 
 from homeassistant.components.sensor import (SensorDeviceClass, SensorEntity, SensorEntityDescription,
@@ -34,6 +35,17 @@ class AgentHostSensorDescription(SensorEntityDescription):
     value: Callable[[dict[str, Any]], Any]
     source: str = "usage"
     attributes: Callable[[dict[str, Any]], dict[str, Any]] | None = None
+    # usage values go unavailable when the add-on only repeats old values (stale) for longer than STALE_AFTER
+    hide_when_stale: bool = True
+
+
+STALE_AFTER = 1800  # seconds; the add-on polls the usage API every 5 minutes
+
+
+def _stale(usage: dict[str, Any]) -> bool:
+    """The add-on repeats the last good values after an error; too old ones are not shown as current."""
+    updated = usage.get("updated_at")
+    return bool(usage.get("stale")) and (not isinstance(updated, int | float) or time.time() - updated > STALE_AFTER)
 
 
 DESCRIPTIONS = (
@@ -66,10 +78,12 @@ DESCRIPTIONS = (
                                value=lambda u: _ts(_credit(u, "resets_at"))),
     AgentHostSensorDescription(key="usage_source", entity_category=EntityCategory.DIAGNOSTIC,
                                device_class=SensorDeviceClass.ENUM, options=["statusline", "api"],
-                               value=lambda u: u.get("source")),
+                               value=lambda u: u.get("source"), hide_when_stale=False),
+    # time of the last successful fetch; stays available and says whether the values are stale and why
     AgentHostSensorDescription(key="usage_updated", device_class=SensorDeviceClass.TIMESTAMP,
                                entity_category=EntityCategory.DIAGNOSTIC,
-                               value=lambda u: _ts(u.get("updated_at"))),
+                               value=lambda u: _ts(u.get("updated_at")), hide_when_stale=False,
+                               attributes=lambda u: {"stale": bool(u.get("stale")), "error": u.get("error")}),
 )
 
 
@@ -84,6 +98,13 @@ class AgentHostSensor(AgentHostEntity, SensorEntity):
     def __init__(self, coordinator, description: AgentHostSensorDescription) -> None:
         super().__init__(coordinator, description.key)
         self.entity_description = description
+
+    @property
+    def available(self) -> bool:
+        d = self.entity_description
+        if d.source == "usage" and d.hide_when_stale and _stale(self.coordinator.data["usage"]):
+            return False
+        return super().available
 
     @property
     def native_value(self) -> Any:
