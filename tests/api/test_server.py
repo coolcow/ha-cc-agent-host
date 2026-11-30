@@ -388,6 +388,14 @@ def test_usage_api_error_keeps_stale_values(env, http, monkeypatch):
     assert u["stale"] is True and u["rate_limits"]["five_hour"]["used_percentage"] == 27.0
 
 
+def test_usage_api_http_error_names_status(env, http, monkeypatch, capsys):
+    usage_api_env(env, monkeypatch, status=401)
+    u = http("GET", "/usage")[1]
+    assert u["available"] is False and u["error"] == "HTTPError 401"
+    http("GET", "/usage")
+    assert capsys.readouterr().out.count("usage API failed: HTTPError 401") == 1  # logged once, not every poll
+
+
 def test_plan_without_usage_api(env, http):
     p = http("GET", "/status")[1]["plan"]
     assert p == {"plan": "max", "subscription": "max", "tier": None, "multiplier": None}

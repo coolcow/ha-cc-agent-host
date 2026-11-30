@@ -81,6 +81,29 @@ async def test_usage_unavailable(hass: HomeAssistant, aioclient_mock):
     assert hass.states.get("sensor.cc_agent_host_plan_usage_5_hour_window").state == "unknown"
 
 
+async def test_stale_usage_goes_unavailable(hass: HomeAssistant, aioclient_mock):
+    # the add-on repeats the last good values after an error; older than 30 min they are not shown as current
+    mock_api(aioclient_mock, usage={**USAGE, "source": "api", "stale": True, "error": "HTTPError 401"})
+    entry = MockConfigEntry(domain=DOMAIN, unique_id=DOMAIN, data=DATA)
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.cc_agent_host_plan_usage_weekly_window").state == "unavailable"
+    upd = hass.states.get("sensor.cc_agent_host_usage_updated")
+    assert upd.state.startswith("2026-") and upd.attributes["stale"] is True
+    assert upd.attributes["error"] == "HTTPError 401"
+
+
+async def test_recently_stale_usage_stays(hass: HomeAssistant, aioclient_mock, freezer):
+    freezer.move_to("2026-10-02 14:16:40+00:00")  # 10 min after updated_at 1790950000 (14:06:40 UTC)
+    mock_api(aioclient_mock, usage={**USAGE, "source": "api", "stale": True, "error": "URLError"})
+    entry = MockConfigEntry(domain=DOMAIN, unique_id=DOMAIN, data=DATA)
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.cc_agent_host_plan_usage_weekly_window").state == "4"
+
+
 async def test_run_action_returns_result(hass: HomeAssistant, aioclient_mock):
     await setup(hass, aioclient_mock)
     aioclient_mock.post(f"{BASE}/run", json={"job_id": "x", "ok": True, "result": "hello", "cost_usd": 0.01})
