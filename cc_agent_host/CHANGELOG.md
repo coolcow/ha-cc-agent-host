@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.3
+
+- Claude Code 2.1.333
+
 ## 0.9.2
 
 - A profile with a malformed `context` entry (not a name or a one-key mapping) is ignored with a log
