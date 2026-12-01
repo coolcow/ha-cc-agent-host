@@ -9,9 +9,9 @@ RUN adduser -D -H -h /data/agent/home -s /sbin/nologin -u 1000 cc_agent \
 
 # Official Claude Code native build (musl), pinned and checksum-verified.
 # Same binary the official installer would place; it is not modified.
-ARG CLAUDE_CODE_VERSION=2.1.291
-ARG SHA512_ARM64=f6567d64497199d46a5747a58626ca6d7c28247af2e704467e5b1d29fecb855a292994ffc2c1aa20582dea6c3c3590d0fc11945f916017d627eb4759e643ad15
-ARG SHA512_X64=728193aea1249422c179dfa2d855f383fdc8a8720f77dfe61938a712a3bc22598a93ca8ea856137f9cd0cc9f66dff4fea7d42dda6d77d78fd2d3480e53f15e9b
+ARG CLAUDE_CODE_VERSION=2.1.333
+ARG SHA512_ARM64=b891554ff680f8a27be1753b2c5d86d6e041468d9dc7bdb1dcd9ed75b92a78e993e399ad5471f4f9844799d14ce3bb4adfda096c150d21452b1960efe9807c3e
+ARG SHA512_X64=c2a52183a254dc1e7434da49de6f15b0b5d9b613905f8905df0a21f4b3c0d987459d3848d23df14e92a6b203ac3c2f4a8eee707cfdf10e85db08591452216ba8
 SHELL ["/bin/ash", "-eo", "pipefail", "-c"]
 RUN case "$(apk --print-arch)" in \
         aarch64) pkg=linux-arm64-musl; sum="$SHA512_ARM64" ;; \

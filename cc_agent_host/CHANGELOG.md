@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.2
+
+- Claude Code 2.1.333
+
 ## 0.9.1
 
 - Usage API errors name the HTTP status (`HTTPError 401` = sign-in no longer valid, `HTTPError 429` = rate
