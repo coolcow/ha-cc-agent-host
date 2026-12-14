@@ -98,6 +98,8 @@ checks the real merge.
   branch) builds and tests without pushing.
 - Dependabot for GitHub Actions (pinned to commit SHAs), the integration test harness and the base image.
   Base image bumps need a version + CHANGELOG commit before merge.
+- `dependabot-automerge.yaml` turns on auto-merge (squash) for Dependabot PRs except base-image updates; GitHub
+  merges them once `CI Gate` is green. Base-image and Claude Code bumps stay manual (they change the add-on version).
 
 ## Versioning
 

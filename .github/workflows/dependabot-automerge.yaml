@@ -1,0 +1,27 @@
+name: Dependabot auto-merge
+
+# Turns on auto-merge (squash) for Dependabot PRs that only touch test tooling or CI actions.
+# GitHub merges once the required check "CI Gate" is green; the squash commit carries the bot as author.
+# Docker base-image updates change the add-on image and need a version bump, so they stay manual,
+# as does the Claude Code bump (bump-claude-code.yaml).
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  automerge:
+    if: >-
+      github.event.pull_request.user.login == 'dependabot[bot]'
+      && !startsWith(github.event.pull_request.head.ref, 'dependabot/docker/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Enable auto-merge (squash)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: gh pr merge --auto --squash "$PR_URL"
