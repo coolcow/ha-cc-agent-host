@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.2
+
+- A profile with a malformed `context` entry (not a name or a one-key mapping) is ignored with a log
+  line instead of stopping the job API (#19).
+- `ha_history` gives every area its own file: names without Latin letters become `area`, and names
+  that map to the same file name get `_2`, `_3` … instead of overwriting each other (#19).
+
 ## 0.9.1
 
 - Usage API errors name the HTTP status (`HTTPError 401` = sign-in no longer valid, `HTTPError 429` = rate

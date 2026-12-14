@@ -119,6 +119,8 @@ def normalize_profile(p):
         raise ValueError("context must be a list")
     ctx = []
     for c in context:
+        if not (isinstance(c, str) or (isinstance(c, dict) and len(c) == 1)):
+            raise ValueError("context entries must be a name or a one-key mapping")
         name, opts = (c, {}) if isinstance(c, str) else next(iter(c.items()))
         if name not in CONTEXT_PROVIDERS:
             raise ValueError(f"unknown context provider {name}")
@@ -466,9 +468,8 @@ def ctx_ha_history(job_dir, opts):
              + (f" (unavailable/unknown only if longer than {min_duration:g} s)" if min_duration else "")
              + ". First line of each entity = state at the start.", ""]
     total = 0
-    for area in sorted(per_area, key=lambda a: (a == "", a)):
-        name = re.sub(r"[^a-z0-9]+", "_", area.lower().translate(str.maketrans("äöüß", "aous"))).strip("_")
-        name = name or "no_area"
+    areas_sorted = sorted(per_area, key=lambda a: (a == "", a))
+    for area, name in zip(areas_sorted, history_file_names(areas_sorted), strict=True):
         text = "\n\n".join(h + "\n" + "\n".join(lines) for h, lines in per_area[area]) + "\n"
         if total + len(text) > MAX_CONTEXT:
             index.append(f"- (truncated: further areas left out, context limit {MAX_CONTEXT} bytes)")
@@ -480,6 +481,21 @@ def ctx_ha_history(job_dir, opts):
     (target / "INDEX.md").write_text("\n".join(index) + "\n")
     return (f"ha_history/: recorder history of {count} entities over the last {hours:g} h, one file per area, "
             "overview with line counts in ha_history/INDEX.md")
+
+
+def history_file_names(areas):
+    """One distinct file name per area: ASCII slug, `area` if nothing is left, `_2`, `_3` … on a clash."""
+    names, used = [], set()
+    for area in areas:
+        base = re.sub(r"[^a-z0-9]+", "_", area.lower().translate(str.maketrans("äöüß", "aous"))).strip("_")
+        base = base or ("area" if area else "no_area")
+        name, n = base, 1
+        while name in used:
+            n += 1
+            name = f"{base}_{n}"
+        used.add(name)
+        names.append(name)
+    return names
 
 
 CONTEXT_PROVIDERS = {"ha_log": ctx_ha_log, "ha_system_log": ctx_ha_system_log,

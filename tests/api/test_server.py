@@ -139,6 +139,9 @@ def test_invalid_profiles_ignored(env, http):
     (env["profiles"] / "bad.yaml").write_text("tools: [Read; rm -rf]\n")
     (env["profiles"] / "Bad Name.yaml").write_text("tools: [Read]\n")
     (env["profiles"] / "ctx.yaml").write_text("context: [unknown]\n")
+    (env["profiles"] / "num.yaml").write_text("context: [5]\n")
+    (env["profiles"] / "empty.yaml").write_text("context: [{}]\n")
+    (env["profiles"] / "two.yaml").write_text("context: [{ha_log: {}, ha_states: {}}]\n")
     assert http("GET", "/status")[1]["profiles"] == ["read"]
 
 
@@ -318,6 +321,12 @@ def test_history_context(env, monkeypatch):
     text = (job / "ha_history" / "badezimmer.txt").read_text()
     assert "## sensor.bad_feuchte | Bad Feuchte | %\nSat 03.10 09:00 55-68" in text
     assert "badezimmer.txt: Badezimmer" in (job / "ha_history" / "INDEX.md").read_text()
+
+
+def test_history_file_names_distinct(env):
+    names = env["server"].history_file_names(["Wohnzimmer 1", "Wohnzimmer-1", "客厅", "Гостиная", ""])
+    assert names == ["wohnzimmer_1", "wohnzimmer_1_2", "area", "area_2", "no_area"]
+    assert env["server"].history_file_names(["", "No area"]) == ["no_area", "no_area_2"]
 
 
 def usage_api_env(env, monkeypatch, expires_in=3600, status=200):
