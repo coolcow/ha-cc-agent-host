@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.4
+
+- Claude Code 2.1.358
+
 ## 0.9.3
 
 - Claude Code 2.1.333
